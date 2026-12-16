@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>City Bus Tracking System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+}
+
+header {
+    background: #123c69;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+nav {
+    background: #205493;
+    padding: 12px;
+    text-align: center;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 15px;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    margin: 15px 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #ccc;
+}
+
+input, button {
+    padding: 12px;
+    margin: 5px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+button {
+    background: #205493;
+    color: white;
+    cursor: pointer;
+    border: none;
+}
+
+button:hover {
+    background: #123c69;
+}
+
+#map {
+    height: 350px;
+    border-radius: 10px;
+}
+
+.bus {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+}
+
+footer {
+    background: #123c69;
+    color: white;
+    text-align: center;
+    padding: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🚌 City Bus Tracking System</h1>
+<p>Smart Bus Route, Tracking and Alert System</p>
+</header>
+
+<nav>
+<a href="#home">Home</a>
+<a href="#routes">Bus Routes</a>
+<a href="#tracking">Live Tracking</a>
+<a href="#alerts">Alerts</a>
+</nav>
+
+<div class="container" id="home">
+
+<div class="card">
+<h2>Welcome to City Bus</h2>
+<p>Find bus routes, track bus locations and receive
+arrival notifications easily.</p>
+</div>
+
+<div class="card" id="routes">
+<h2>Search Bus Routes</h2>
+
+<input type="text" id="search"
+placeholder="Enter bus number or destination">
+
+<button onclick="searchBus()">Search</button>
+
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h2>Available Bus Routes</h2>
+<div id="busList"></div>
+</div>
+
+<div class="card" id="tracking">
+<h2>📍 Live Bus Tracking</h2>
+<p>Select a bus to view its demo location.</p>
+<div id="map"></div>
+</div>
+
+<div class="card" id="alerts">
+<h2>🔔 Bus Arrival Alerts</h2>
+
+<p id="alertInfo">Select a bus to receive an arrival alert.</p>
+
+<button onclick="setAlert()">Enable Arrival Alert</button>
+</div>
+
+<div class="card">
+<h2>🚌 Selected Bus Details</h2>
+<div id="details">No bus selected.</div>
+</div>
+
+</div>
+
+<footer>
+<p>City Bus Tracking System | Cloud Computing Project</p>
+<p>Designed for Smart City Transportation</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+let buses = [
+{
+number: "10",
+source: "Benz Circle",
+destination: "Railway Station",
+time: 10,
+lat: 16.5062,
+lng: 80.6480
+},
+{
+number: "21",
+source: "Autonagar",
+destination: "PWD Grounds",
+time: 15,
+lat: 16.4975,
+lng: 80.6600
+},
+{
+number: "5",
+source: "Kanuru",
+destination: "PNBS",
+time: 8,
+lat: 16.4850,
+lng: 80.6900
+}
+];
+
+let selectedBus = null;
+
+function displayBuses(data) {
+    let html = "";
+
+    data.forEach(bus => {
+        html += `
+        <div class="bus">
+        <h3>Bus Number: ${bus.number}</h3>
+        <p>${bus.source} → ${bus.destination}</p>
+        <p>Arrival: ${bus.time} minutes</p>
+        <button onclick="selectBus('${bus.number}')">
+        Track Bus
+        </button>
+        </div>`;
+    });
+
+    document.getElementById("busList").innerHTML = html;
+}
+
+function searchBus() {
+    let value = document.getElementById("search")
+        .value.toLowerCase().trim();
+
+    let result = buses.filter(bus =>
+        bus.number.toLowerCase().includes(value) ||
+        bus.source.toLowerCase().includes(value) ||
+        bus.destination.toLowerCase().includes(value)
+    );
+
+    let html = "";
+
+    result.forEach(bus => {
+        html += `<p>Bus ${bus.number}: ${bus.source}
+        to ${bus.destination}
+        <button onclick="selectBus('${bus.number}')">
+        Select</button></p>`;
+    });
+
+    document.getElementById("results").innerHTML =
+        html || "No buses found.";
+}
+
+const map = L.map('map').setView([16.5062, 80.6480], 12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+let markers = {};
+
+buses.forEach(bus => {
+    markers[bus.number] = L.marker([bus.lat, bus.lng])
+        .addTo(map)
+        .bindPopup("Bus " + bus.number);
+});
+
+function selectBus(number) {
+
+    selectedBus = buses.find(bus => bus.number === number);
+
+    if (!selectedBus) return;
+
+    document.getElementById("details").innerHTML = `
+    <h3>Bus Number: ${selectedBus.number}</h3>
+    <p>Source: ${selectedBus.source}</p>
+    <p>Destination: ${selectedBus.destination}</p>
+    <p>Estimated Arrival: ${selectedBus.time} minutes</p>
+    <p>Status: On Time</p>
+    `;
+
+    map.setView([
+        selectedBus.lat,
+        selectedBus.lng
+    ], 14);
+
+    markers[number].openPopup();
+
+    document.getElementById("alertInfo").innerText =
+        "Selected Bus: " + number;
+}
+
+function setAlert() {
+
+    if (!selectedBus) {
+        alert("Please select a bus first!");
+        return;
+    }
+
+    if ("Notification" in window) {
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                new Notification("City Bus Arrival Alert", {
+                    body: "Bus " + selectedBus.number +
+                    " is expected in " +
+                    selectedBus.time + " minutes."
+                });
+            } else {
+                alert("Notification permission was not granted.");
+            }
+        });
+    } else {
+        alert("Notifications are not supported in this browser.");
+    }
+}
+
+displayBuses(buses);
+
+</script>
+
+</body>
+</html>
